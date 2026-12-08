@@ -152,7 +152,7 @@ gh api -X PUT orgs/$ORG/teams/leaders/memberships/<アカウント名> -f role=m
     "template": "comvace-inc-frontend-basic-training",
     "repoPrefix": "comvace-frontend-training",
     "instructorTeam": "leaders",
-    "instructorPermission": "pull"
+    "instructorPermission": "push"
   }
 }
 ```
