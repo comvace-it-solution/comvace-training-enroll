@@ -103,13 +103,25 @@ gh variable set ENROLL_MAX_PER_DAY --repo "$REPO" --body 30
 
 ### レビュー担当（リーダー）が増えた・減ったとき
 
-`leaders` チームのメンバーを変えるだけです。チームに付けた権限は全リポジトリに効くので、リポジトリ側の作業はありません。
+`leaders` チームのメンバーを変えるだけです。チームに付けた権限は全リポジトリに効くので、
+リポジトリ側の作業も `grant-team-access.sh` の実行も不要です。
+
+作業するのは **org Owner** です。`gh` には `admin:org` スコープが必要です
+（足りなければ `gh auth refresh -h github.com -s admin:org`）。
 
 ```sh
 ORG=comvace-it-solution
-gh api -X PUT    orgs/$ORG/teams/leaders/memberships/<アカウント名> -f role=member   # 追加
-gh api -X DELETE orgs/$ORG/teams/leaders/memberships/<アカウント名>                  # 削除
+gh api -X PUT    orgs/$ORG/teams/leaders/memberships/<アカウント名> -f role=member --jq .state  # 追加
+gh api -X DELETE orgs/$ORG/teams/leaders/memberships/<アカウント名>                             # チームから外す
+gh api -X DELETE orgs/$ORG/memberships/<アカウント名>                                           # org からも外す（退職時など）
+
+gh api orgs/$ORG/teams/leaders/members     --jq '.[].login'   # 現在のメンバー
+gh api orgs/$ORG/teams/leaders/invitations --jq '.[].login'   # 承認待ちの招待
 ```
+
+- org に入っていない人を追加すると、同じコマンドで org とチームへの招待が送られます（`pending`）。本人が承認するまでリポジトリは見えません。
+- 元受講生のリーダーは、自分の研修リポジトリへの Write（受講者としての直接招待）が残ります。チームから外しても消えません。
+- チーム名（slug）を変えたら `courses.json` の `instructorTeam` も直してください。直さないと新規払い出しで付与が失敗します。
 
 ### 既存リポジトリにレビュー担当の権限を付けるとき
 
