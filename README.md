@@ -29,7 +29,8 @@ GitHub Classroom（2026-08-28 廃止）の「招待 URL を踏むと org 内に�
           2. 直近 24 時間の払い出し数が上限内かを確認
           3. GitHub App トークンでテンプレートから private リポジトリを生成
           4. 受講者本人を外部コラボレーター（Write）として招待
-          5. リポジトリ URL をコメントして Issue をクローズ
+          5. レビュー担当チーム（leaders）に参照権限（Read）を付与
+          6. リポジトリ URL をコメントして Issue をクローズ
 ```
 
 受講者を特定するのに Issue 本文の入力は使わず、**Issue 作成者**
@@ -40,6 +41,7 @@ GitHub Classroom（2026-08-28 廃止）の「招待 URL を踏むと org 内に�
 
 - org の Base permissions が `No permission` → 他の受講者からは見えない
 - 受講者本人を direct collaborator（Write）で追加 → 本人は読み書きできる
+- レビュー担当チーム `leaders` に Read を付与 → org member のリーダー陣は見られる（PR へのコメント・レビューができる。push とマージはできない）
 - org Owner は Base permissions に関係なく全リポジトリを見られる → 担当者は見える
 
 ## アクセス制御の考え方
@@ -99,6 +101,28 @@ gh variable set ENROLL_MAX_PER_DAY --repo "$REPO" --body 30
 上限に達した申請は却下コメントが付き、`provision-failed` ラベルで **open のまま**残ります。
 上限を上げたあと、受講者がもう一度フォームを送信すれば払い出されます。
 
+### レビュー担当（リーダー）が増えた・減ったとき
+
+`leaders` チームのメンバーを変えるだけです。チームに付けた権限は全リポジトリに効くので、リポジトリ側の作業はありません。
+
+```sh
+ORG=comvace-it-solution
+gh api -X PUT    orgs/$ORG/teams/leaders/memberships/<アカウント名> -f role=member   # 追加
+gh api -X DELETE orgs/$ORG/teams/leaders/memberships/<アカウント名>                  # 削除
+```
+
+### 既存リポジトリにレビュー担当の権限を付けるとき
+
+チーム導入前に作られたリポジトリや、払い出し時の付与に失敗したリポジトリが対象です。
+既定は確認だけで、`--apply` を付けたときだけ付与します。何度実行しても結果は同じです。
+
+```sh
+./scripts/grant-team-access.sh           # 対象と現状を確認
+./scripts/grant-team-access.sh --apply   # 付与
+```
+
+旧綴り（`comvace-frontend-traning-`）のリポジトリも対象に含みます。
+
 ### コースを追加したいとき
 
 `courses.json` にエントリを足します。
@@ -123,7 +147,8 @@ gh variable set ENROLL_MAX_PER_DAY --repo "$REPO" --body 30
 | ---------------- | ------- | ------------------------------------------------------------------------------- |
 | `template`       | 必須    | 複製元のテンプレートリポジトリ名（org 内）                                      |
 | `repoPrefix`     | 必須    | 払い出すリポジトリ名の接頭辞。`<prefix>-<アカウント名>` になります              |
-| `instructorTeam` | なし    | Admin を付与する org チーム。省略すると付与しません                             |
+| `instructorTeam` | なし    | 権限を付与する org チーム（レビュー担当）。省略すると付与しません               |
+| `instructorPermission` | `pull` | `instructorTeam` に付ける権限。`pull`（Read）/ `triage` / `push` / `maintain` / `admin` |
 | `inviteToOrg`    | `false` | `true` にすると org にも招待します。**第三者が org メンバーになれるため非推奨** |
 
 ### 払い出しが失敗したとき
@@ -157,6 +182,7 @@ gh repo list comvace-it-solution --limit 200 \
 | `.github/workflows/provision.yml`   | 払い出し本体                                  |
 | `courses.json`                      | コース定義（テンプレート・命名規則・権限）    |
 | `scripts/setup-org.sh`              | org / リポジトリ側の前提条件の点検            |
+| `scripts/grant-team-access.sh`      | 既存リポジトリへのレビュー担当権限の一括付与  |
 | `SETUP.md`                          | 初回セットアップ手順                          |
 
 ## セットアップ

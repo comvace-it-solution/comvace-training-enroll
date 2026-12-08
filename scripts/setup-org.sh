@@ -89,7 +89,25 @@ while IFS= read -r course; do
 
   if [ -n "$team" ] && [ "$team" != "null" ]; then
     if gh api "orgs/$ORG/teams/$team" --silent 2>/dev/null; then
-      ok "  講師チーム '$team'"
+      members="$(gh api "orgs/$ORG/teams/$team/members?per_page=100" --paginate --jq '.[].login' | wc -l | tr -d ' ')"
+      ok "  レビュー担当チーム '$team'（メンバー ${members} 名）"
+      if [ "$members" = "0" ]; then
+        warn "  チーム '$team' にメンバーがいません。リーダー陣を追加してください。"
+        warn "    gh api -X PUT orgs/$ORG/teams/$team/memberships/<アカウント名> -f role=member"
+        todo=$((todo + 1))
+      fi
+      # チームへのリポジトリ追加には App の organization members(read) が必要
+      app_members="$(gh api "orgs/$ORG/installations" \
+        --jq '.installations[] | select(.app_slug == "comvace-training-provisioner") | .permissions.members // "none"' 2>/dev/null || echo unknown)"
+      case "$app_members" in
+        read|write) ok "  App の organization members 権限 = $app_members" ;;
+        *)
+          warn "  App の organization members 権限が $app_members です（read 以上が必要）。"
+          warn "  App の設定で Organization permissions → Members を Read-only にし、"
+          warn "  org Owner が https://github.com/organizations/$ORG/settings/installations で承認してください。"
+          todo=$((todo + 1))
+          ;;
+      esac
     else
       warn "  講師チーム '$team' が存在しません"
       warn "    gh api -X POST orgs/$ORG/teams -f name=$team -f privacy=closed"
