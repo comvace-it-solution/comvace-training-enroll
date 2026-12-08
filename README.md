@@ -29,7 +29,7 @@ GitHub Classroom（2026-08-28 廃止）の「招待 URL を踏むと org 内に�
           2. 直近 24 時間の払い出し数が上限内かを確認
           3. GitHub App トークンでテンプレートから private リポジトリを生成
           4. 受講者本人を外部コラボレーター（Write）として招待
-          5. レビュー担当チーム（leaders）に参照権限（Read）を付与
+          5. レビュー担当チーム（leaders）に書き込み権限（Write）を付与
           6. リポジトリ URL をコメントして Issue をクローズ
 ```
 
@@ -41,7 +41,7 @@ GitHub Classroom（2026-08-28 廃止）の「招待 URL を踏むと org 内に�
 
 - org の Base permissions が `No permission` → 他の受講者からは見えない
 - 受講者本人を direct collaborator（Write）で追加 → 本人は読み書きできる
-- レビュー担当チーム `leaders` に Read を付与 → org member のリーダー陣は見られる（PR へのコメント・レビューができる。push とマージはできない）
+- レビュー担当チーム `leaders` に Write を付与 → org member のリーダー陣は見られる（クローン・push・PR へのレビューができる。マージもできてしまうが、運用上リーダーはマージしない）
 - org Owner は Base permissions に関係なく全リポジトリを見られる → 担当者は見える
 
 ## アクセス制御の考え方
@@ -122,6 +122,17 @@ gh api orgs/$ORG/teams/leaders/invitations --jq '.[].login'   # 承認待ちの�
 - org に入っていない人を追加すると、同じコマンドで org とチームへの招待が送られます（`pending`）。本人が承認するまでリポジトリは見えません。
 - 元受講生のリーダーは、自分の研修リポジトリへの Write（受講者としての直接招待）が残ります。チームから外しても消えません。
 - チーム名（slug）を変えたら `courses.json` の `instructorTeam` も直してください。直さないと新規払い出しで付与が失敗します。
+
+### リーダーの権限を変えるとき
+
+`courses.json` の `instructorPermission` を変えてから、既存リポジトリにも反映します。
+
+```sh
+./scripts/grant-team-access.sh --apply   # courses.json の値で付け直す
+```
+
+現在は `push`（Write）です。org が Free プランのため private リポジトリにはブランチ保護を設定できず、
+Write を持つリーダーは main / develop への直接 push やマージも技術的には可能です。運用で防いでください。
 
 ### 既存リポジトリにレビュー担当の権限を付けるとき
 
