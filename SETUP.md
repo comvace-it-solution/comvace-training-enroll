@@ -56,12 +56,17 @@ App ID と秘密鍵が `/tmp/gh-app-setup/` に保存されます。
 
 **Organization permissions**
 
-現在の `courses.json`（`instructorTeam` なし・`inviteToOrg` なし）では **不要** です。
-最小権限に保つため、付与しないでください。
+| 権限    | レベル    | 用途                                                                 |
+| ------- | --------- | -------------------------------------------------------------------- |
+| Members | Read-only | レビュー担当チーム（`instructorTeam`）にリポジトリを追加する         |
 
-| 権限    | レベル         | 必要になる条件                                             |
-| ------- | -------------- | ---------------------------------------------------------- |
-| Members | Read and write | `instructorTeam` または `inviteToOrg` を有効にしたときのみ |
+`inviteToOrg` を有効にする場合だけ Members を Read and write に上げます（非推奨）。
+
+> 既に App を作成済みで Members 権限が無い場合は、App の設定画面
+> （Settings → Developer settings → GitHub Apps → comvace-training-provisioner → Permissions）で
+> Members を Read-only にして保存し、org Owner が
+> <https://github.com/organizations/comvace-it-solution/settings/installations> で新しい権限を**承認**してください。
+> 承認するまでは旧権限のまま動き、チームへの付与だけが失敗します。
 
 **Where can this GitHub App be installed?** → `Only on this account`
 
@@ -127,26 +132,32 @@ org Owner は Base permissions に関係なく全リポジトリを見られる�
 gh api -X PATCH repos/comvace-it-solution/comvace-inc-frontend-basic-training -F is_template=true
 ```
 
-### 講師チーム（任意）
+### レビュー担当チームを作る → **要対応**
 
-現在 org にチームは作られていないため、`courses.json` では `instructorTeam` を省略しています。
-この状態でも **org Owner は全リポジトリを閲覧できる**ので、担当者が Owner だけなら設定不要です。
-
-Owner 以外のメンターにも見せたい場合はチームを作り、`courses.json` に追記してください。
+レビューを行うリーダー陣は org の **member** として参加し、`leaders` チームを通じて研修リポジトリを見ます。
+Base permissions が `No permission` なので、チームに入っていない member には研修リポジトリは見えません。
 
 ```sh
-gh api -X POST orgs/comvace-it-solution/teams -f name=instructors -f privacy=closed
+ORG=comvace-it-solution
+gh api -X POST orgs/$ORG/teams -f name=leaders -f privacy=closed \
+  -f description="研修リポジトリのレビュー担当"
+gh api -X PUT orgs/$ORG/teams/leaders/memberships/<アカウント名> -f role=member
 ```
+
+`courses.json` の `instructorTeam` / `instructorPermission` で、払い出し時に付与するチームと権限を決めています。
 
 ```json
 {
   "frontend-basic": {
     "template": "comvace-inc-frontend-basic-training",
     "repoPrefix": "comvace-frontend-training",
-    "instructorTeam": "instructors"
+    "instructorTeam": "leaders",
+    "instructorPermission": "pull"
   }
 }
 ```
+
+チーム導入前に作られたリポジトリには、`./scripts/grant-team-access.sh --apply` で後から付与します。
 
 ## 5. 受付の上限を決める（任意）
 

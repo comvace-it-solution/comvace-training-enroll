@@ -1,6 +1,8 @@
 {
   "frontend-basic": {
     "template": "comvace-inc-frontend-basic-training",
-    "repoPrefix": "comvace-frontend-training"
+    "repoPrefix": "comvace-frontend-training",
+    "instructorTeam": "leaders",
+    "instructorPermission": "pull"
   }
 }

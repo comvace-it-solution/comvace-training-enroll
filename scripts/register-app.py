@@ -66,11 +66,13 @@ def build_manifest(org: str, repo: str, port: int) -> dict:
         "default_events": [],
         # 最小権限。administration(write) がリポジトリ作成と collaborator 追加に必要。
         # contents(read) はテンプレートの読み取りに必要。metadata は自動で付く。
-        # instructorTeam / inviteToOrg を使う場合のみ organization members(write) を
-        # 後から追加する。
+        # members(read) は instructorTeam のチームにリポジトリを追加するのに必要
+        # （PUT /orgs/{org}/teams/{team}/repos/... は administration(write) に加えて要求する）。
+        # inviteToOrg を使う場合だけ members(write) に上げる。
         "default_permissions": {
             "administration": "write",
             "contents": "read",
+            "members": "read",
         },
     }
 
